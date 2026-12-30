@@ -217,9 +217,11 @@ class VersionResourceResolverTests {
 		ContentVersionStrategy strategy = new ContentVersionStrategy();
 		Resource secret = new ClassPathResource("testsecret/secret.txt", getClass());
 		String hash = strategy.getResourceVersion(secret).block(Duration.ofMillis(5000));
-		// Removing "-<hash>" joins "." and "./secret" into "../secret"
+		// Removing "-<hash>" joins "." and "./secret" into "../secret",
+		// but the version is only extracted from the file name
 		String requestPath = ".-" + hash + "./secret";
-		assertThat(strategy.removeVersion(requestPath, strategy.extractVersion(requestPath))).isEqualTo("../secret");
+		assertThat(strategy.removeVersion(requestPath, hash)).isEqualTo("../secret");
+		assertThat(strategy.extractVersion(requestPath)).isNull();
 		given(this.chain.resolveResource(null, requestPath, this.locations)).willReturn(Mono.empty());
 		given(this.chain.resolveResource(null, "../secret", this.locations)).willReturn(Mono.just(secret));
 

@@ -20,6 +20,7 @@ import java.util.Collections;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
@@ -52,6 +53,33 @@ class ContentBasedVersionStrategyTests {
 
 		assertThat(this.strategy.extractVersion(path)).isEqualTo(hash);
 		assertThat(this.strategy.extractVersion("foo/bar.css")).isNull();
+	}
+
+	@Test
+	void extractVersionWithMultipleHyphensAndDots() {
+		assertThat(this.strategy.extractVersion("css/foo-bar-abc123.min.css")).isEqualTo("abc123.min");
+		assertThat(this.strategy.extractVersion("css/foo-1.0.css")).isEqualTo("1.0");
+		assertThat(this.strategy.extractVersion("css/foo.css-abc")).isNull();
+		assertThat(this.strategy.extractVersion("css/foo-abc")).isNull();
+	}
+
+	@Test
+	void extractVersionIgnoresEmptyVersion() {
+		assertThat(this.strategy.extractVersion("css/foo-.css")).isNull();
+	}
+
+	@Test
+	void extractVersionIgnoresHyphensInDirectories() {
+		assertThat(this.strategy.extractVersion("font-awesome/css/foo.css")).isNull();
+		assertThat(this.strategy.extractVersion("font-awesome/css/foo-abc123.css")).isEqualTo("abc123");
+	}
+
+	@Test
+	@Timeout(value = 2, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+	void extractVersionWithManyHyphensCompletesQuickly() {
+		String hyphens = "-".repeat(200_000);
+		assertThat(this.strategy.extractVersion(hyphens)).isNull();
+		assertThat(this.strategy.extractVersion("css/foo.css" + hyphens)).isNull();
 	}
 
 	@Test
